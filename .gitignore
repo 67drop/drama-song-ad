@@ -1,3 +1,8 @@
 .DS_Store
 .env
 __pycache__/
+# media (generated takes, reference footage and edits stay out of the repo)
+*.mp3
+*.mp4
+*.wav
+*.ass
