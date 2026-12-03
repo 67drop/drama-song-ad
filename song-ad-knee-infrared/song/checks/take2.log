@@ -1,0 +1,3 @@
+{"audio": "/tmp/tmp.EIa2DW9wwM/stems/htdemucs/take2/vocals.wav", "duration": 180.0, "first_vocal": 0.84, "last_vocal": 177.1, "lines": 30, "ok_lines": 29, "weak_lines": [15], "missing_lines": [], "missing_phrases": ["26.6 また"], "overall_match": 0.789}
+  MISSING 26.6 また
+vocal stem kept at /tmp/tmp.EIa2DW9wwM/stems/htdemucs/take2/vocals.wav
