@@ -1,13 +1,32 @@
 ---
 name: drama-song-ad
-description: Make a complete drama song ad, from nothing to the finished video. A seven-to-ten-minute long-form ad (a VSL) sung in the first person, told as a drama - the hero falls, then rises. One skill does everything - intake, three story arcs, a twelve-stage outline, the sung script, the song (Suno V5.5), a word timing map, the shot plan, character sheets, shot sheets, video clips (Seedance 2.0) and the final edit. Always 9:16, always 1080p, 3D animated feature look by default. Every generation is described first and runs only after the user approves it. Use when the user says "drama song ad", "song ad", "song VSL", "singing VSL", "mini-drama song ad", or brings a product (usually a supplement) and wants a long story ad sung as a song and turned into a video. Works with the MaxFusion AI MCP, any other generation tools the user has, or by hand with the user running the tools themselves. Uses local faster-whisper and ffmpeg for timing and the edit.
+description: Make a complete song ad, from nothing to the finished video, in two formats - a drama song ad (a 7-10 minute VSL sung in the first person; the hero falls, then rises) or a pitch song ad (a 1.5-2 minute upbeat sung sales pitch modelled on a reference ad - hook, pains, cause, solution, proof, offer, call to action). Covers intake, reference ad analysis (tempo, key, word density), the script, the song (Suno or ElevenLabs Music) with take checks, timing map, shot plan, character and shot sheets, clips (Seedance 2.0) and the frame-accurate edit with caption files. 9:16, 3D animated look by default, English or Japanese. Every generation is shown first and runs only after approval. Use for "drama song ad", "song ad", "song VSL", "歌広告", "ソング広告", or any ad sung as a song. Works with MaxFusion, Higgsfield and ElevenLabs MCPs, other tools, or by hand.
 ---
 
 # Drama Song Ad
 
-A drama song ad is a sales letter sung as a song. One narrator tells the story of their own fall and rise in the first person. The product shows up only when a close, trusted mentor brings it, about halfway through. The pitch is only the last sixty to ninety seconds. Every shot shows the exact line being sung.
+A song ad is a sales letter sung as a song. This skill makes two formats:
 
-This skill takes the user from nothing to the finished video.
+| Format | Length | Shape | Music |
+|---|---|---|---|
+| **Drama song ad** | 7–10 min | One narrator sings the story of their own fall and rise in the first person. The product shows up only when a close, trusted mentor brings it, about halfway through. The pitch is only the last sixty to ninety seconds. | Slow, clear ballad or R&B |
+| **Pitch song ad** | 1.5–2 min | The song itself is the pitch: a question hook, the pains, the real cause, the solution, proof, before → after, authority, the offer, scarcity, a call to action. Usually modelled on a reference ad the user brings. See "Pitch song ad" below. | Upbeat mid-tempo pop, words packed in like talking |
+
+In both, every shot shows the exact line being sung. This skill takes the user from nothing to the finished video. The stages below are written for the drama format; the "Pitch song ad" section lists what changes for the pitch format, and "Japanese song ads" lists what changes when the song is in Japanese.
+
+**Scripts** (in `scripts/`, run with `python3 -I`; install once with `pip install faster-whisper librosa pykakasi demucs`, CPU torch is enough):
+
+| Script | What it does |
+|---|---|
+| `music_analyze.py <audio>` | Tempo (beat tracker and long-lag autocorrelation), key overall and per 10 s, percussive share, loudness and onset rate per 5 s |
+| `find_bar_start.py <drums.wav> <bpm>` | Beat phase and which beat is bar 1 |
+| `stem_analyze.py <stems_dir> <bpm> <bar1_s>` | Energy of vocals/drums/bass/other per 4 bars (arrangement arc), vocal range, drum pattern on a 16th grid, chord per bar |
+| `mora.py <lyrics> [-v]` | Japanese morae per section, to match a reference song's word density |
+| `check_vocal.sh <take> <lyrics-sung.txt> <out.json>` | Separates the vocal with demucs and runs `check_take.py` on it: lines and phrases that were not sung, with times |
+| `captions.py <check.json> <lyrics-sung.txt> <lyrics-display.txt> <out_dir> --offset S` | Timing map, SRT captions and a timecoded script from the chosen take |
+| `edit.py <run_dir> <version> --name N [--bad JSON] [--shift JSON] [--dry-run]` | The frame-accurate edit and `edit/edl.md` |
+| `clip_sheet.sh <clip> <out.jpg>` | Review sheet of a clip (first second at 6 fps, then 1 fps) |
+| `preview.sh <master> <out> [MB]` | A 720p copy small enough to send in chat |
 
 ---
 
@@ -16,19 +35,19 @@ This skill takes the user from nothing to the finished video.
 1. **Say it, then wait for a yes.** Before every generation (song, character sheet, shot sheet, clip), show what will be made and the full prompt, then wait for the user to approve. An instruction like "and then generate it" does not replace this. On a re-run, show only what changed.
 2. **Never re-generate on your own.** If a result has a problem, report it, suggest a fix, and wait.
 3. **Choices are made with cards.** Use `AskUserQuestion`: two to four options, each with a one-line description, the recommended option first and marked "(Recommended)". The user can always pick "Other".
-4. **Fixed format.** Always 9:16. Always 1080p. No format or resolution questions.
+4. **Fixed format.** Always 9:16. The final edit is always 1080×1920. No format questions. Clips may be generated at 720p when the user's plan only allows that (the edit scales them up); say so when it happens.
 5. **Default look: 3D animated feature film.** Use it unless the user asks for another look. Describe the look in words; never name a studio.
 6. **Generate only with the tools chosen in Stage 00.** On MaxFusion: music `maxfusion_create_music` (Suno V5.5), images `maxfusion_generate_image` (`gpt-image-2`), video `maxfusion_generate_video` (`seedance-2.0`, never 2.5), uploads `maxfusion_upload_asset`. On other tools: the closest match the user has for each job. In manual mode: hand the user each prompt and guide them through running it. Local tools where needed: faster-whisper for word times, ffmpeg for cutting.
 7. **On MaxFusion, one new project per ad**, named `Drama Song Ad – <Product>`. Every generation goes into it. On other tools, keep every result for this ad together the way that tool allows.
 8. **Never change clip speed.** No speed-up, no slow-down, no stretching. Clips are only cut.
 9. **No captions, end cards, badges or buttons unless the user picks them** in the shot plan (Stage 6). Not every ad has an offer or needs graphics.
-10. **Soft claims only.** "Supports healthy…", never "cures", "kills" or "fixes". No disease claims.
-11. **No cost estimates.**
-12. **Plain words.** Write every script line, prompt and message in simple, everyday language.
+10. **Soft claims only.** "Supports healthy…", never "cures", "kills" or "fixes". No disease claims. If the user decides the ad's market rules differ (for example an overseas ad that does not follow Japan's 薬機法/景表法), follow their decision and write it in `brief.md`.
+11. **No cost guesses.** Quote a cost only when the tool itself returns one (an estimate call), before the user approves.
+12. **Plain words, in the user's language.** Write every script line, prompt and message in simple, everyday language. Talk to the user in the language they write in (prompts to the generation tools stay in English).
 13. **No line opens with "Okay".** If you have a humanizer skill, run it over the script before the script gate.
 14. **Files, not chat.** Scripts and plans are saved in the run folder. Give the user the link and a short note of what changed. Do not paste a full script in chat unless asked.
 
-**Run folder:** `drama-song-ad-<product>/` (in the working directory) holds `brief.md`, `arc.md`, `outline.md`, `script-v<n>.md`, `song/`, `lyric-timing-map.md`, `shot-plan.md`, `asset-ids.md`, `refs/`, `clips/`, `edit/`.
+**Run folder:** `drama-song-ad-<product>/` (a pitch song ad: `song-ad-<product>/`) in the working directory holds `brief.md`, `reference-notes.md` (if there is a reference), `arc.md`, `outline.md`, `script-v<n>.md`, `song/` (takes, `lyrics-sung.txt`, `lyrics-display.txt`, `checks/`, the chosen `song.mp3`), `lyric-timing-map.md`, `shot-plan.md`, `asset-ids.md`, `refs/`, `storyboard/`, `clips/` (with `notes.md`), `edit/`. If the working directory is a git repository, commit and push after each stage.
 
 ---
 
@@ -49,11 +68,22 @@ Do this before anything else.
 
 Every rule and gate in this skill stays the same in every mode. In manual mode, "approve before generating" means the user approves the prompt before they run it.
 
+### Tool notes (what worked with the Higgsfield and ElevenLabs MCPs)
+
+- **Song (ElevenLabs Music v2.5):** make a flow (`creative_create_flow`), add a `music` node with `model_id` `eleven_music_v2_5`, the style prompt as `prompt`, and `model_parameters` `{duration_seconds, lyrics_type: "custom", instrumental: false, lyrics}`. Run it with `estimate_only: true` first and show the user the returned credits, then run with `generations_count: 4` (four takes). Poll `creative_get_flow_run_status`; download each take right away (the URLs expire).
+  - Ask for **5–10 seconds more** than the target length. A take asked for exactly the target length can run out of time and drop the last lines.
+  - A **key change** written in the style prompt ("modulates up three semitones at 1:19") was ignored in all eight takes. Do not promise one.
+- **Images (Higgsfield):** `generate_image_batch` with `gpt_image_2`, `aspect_ratio` 9:16 (16:9 for character sheets), `quality: high`. Characters and the product are saved once as reference elements (`manage_reference_elements`, `create`, from the approved image job) and called in prompts as `<<<element_id>>>`.
+- **Clips (Higgsfield):** `generate_video_batch` with Seedance 2.0 (`seedance_2_0`; on lower plans only `seedance_2_0_mini` at 720p works). Pass the shot sheet as a reference element too (`<<<element_id>>>` in the prompt; passing images as `medias` timed out). Set `declined_preset_id` when the tool keeps recommending a preset instead of submitting. Plans cap how many jobs run at once (3 or 6); extra jobs come back as 429 and cost nothing, so send the next batch when the first finishes. Poll with `jobs_wait`.
+- **Large files from Google Drive:** the Drive connector downloads only up to 10 MB. For a bigger reference video, ask the user to set the file to "anyone with the link" for a moment and fetch `https://drive.usercontent.google.com/download?id=<id>&export=download&confirm=t`; tell them they can switch it back right after.
+
 ---
 
 ## Where to start
 
-First card: **"What do you already have?"**
+First card: **"Which format?"** — "Pitch song ad (1.5–2 min, modelled on a reference ad)" or "Drama song ad (7–10 min story)". Recommend the one that matches what the user described; if they brought a reference ad, recommend its format. If they mention or bring a reference ad, do Stage R first.
+
+Second card: **"What do you already have?"**
 
 | Option | One-liner | Start at |
 |---|---|---|
@@ -62,7 +92,24 @@ First card: **"What do you already have?"**
 | A finished song | Upload it; we time it and go to the visuals. | Stage 5 |
 | A song and a shot plan | We time the song and review your plan. | Stage 5, then Stage 6 |
 
-A script or plan the user brings is still checked against this skill. Point out problems once, then follow the user's decision. A character image the user brings replaces that character's sheet.
+A script or plan the user brings is still checked against this skill. Point out problems once, then follow the user's decision. A character image the user brings replaces that character's sheet. Characters, product refs and elements from an earlier ad for the same product are reused as they are (ask once).
+
+---
+
+## Stage R — Reference ad (when the user brings one)
+
+Learn the reference before writing anything; for a pitch song ad this sets the tempo, the structure and how many words fit in each part. Work in a scratch folder, keep only `reference-notes.md` in the run folder (the reference is someone else's ad: never commit it, never feed its audio into a generation tool).
+
+1. **Get the file** (see "Large files from Google Drive"). `ffprobe` for length and size.
+2. **Look:** contact sheet every 2.5 s and the scene cuts (`ffmpeg … select='gt(scene,0.3)'`): cut count, average shot length, the look, characters, whether the sung words are burned in as captions (read them: they are the exact lyrics).
+3. **Listen, as numbers:**
+   - Words: faster-whisper (`medium`, the song's language). Fix the text from the burned-in captions.
+   - Stems: `python3 -m demucs -n htdemucs <audio>` → vocals, drums, bass, other.
+   - `music_analyze.py` on the mix: tempo (trust the 8- and 16-beat lags over the beat tracker), key overall and per 10 s (a key change shows up here).
+   - `find_bar_start.py` on the drums, then `stem_analyze.py`: what plays in each 4 bars (where the beat comes in, where the bass drops out, where it is fullest), the vocal range (a woman or a man, high or mid), the drum pattern, the chord per bar (I–V–vi–IV and so on).
+   - Word density: `mora.py` per section (Japanese) or words per second.
+4. **Map the structure** in 4-bar blocks: time, what plays, what is sung, what it does (hook, pains, cause, solution, proof, before → after, authority, offer, scarcity, call to action).
+5. Write `reference-notes.md`: format, a table of the music numbers and what each means, the block map, and "what to take for this product". Tell the user the findings in plain words (tempo, key, chords, vocal, density, the arrangement arc, the structure) before writing the script.
 
 ---
 
@@ -227,6 +274,14 @@ Use these exact lyrics:
 - Spoken intro or outro sections are marked in their headers ("spoken over soft keys").
 - **Known problems:** an instrumental intro (fix: vocal-start line first); rushed or blurred words (fix: slower tempo, shorter lines); repeated or invented lines (fix: the "exactly once" rule); drifting into another language (fix: "Sung in English").
 
+**Check every take before the user picks** (listening alone misses dropped lines):
+1. `scripts/check_vocal.sh song/takeN.mp3 song/lyrics-sung.txt song/checks/takeN.json` — it separates the vocal and lists every line and phrase that was not sung. Whisper on the full mix misses words, so always check the vocal stem.
+2. `scripts/music_analyze.py` for tempo and key (and, against a reference, how close each take is).
+3. Show the user one table: take, length, where the vocal starts and ends, tempo, key, beat strength, and what is missing or garbled (with the time). Recommend a take, and send the takes as files.
+4. Takes drop lines where a section is too crowded (too many morae or words for its bars). If every take drops the same part, the fix is to split that section in two or shorten it, then remake; say so instead of remaking with the same lyrics.
+5. If the user picks a take that drops a phrase, say exactly what is missing and offer: keep it (show the meaning in the picture and the caption), remake, or another take. Record the choice.
+6. Cut leading silence from the chosen take into `song/song.mp3` (`ffmpeg -ss <first sound>`, a short fade at the end) and write the offset in `asset-ids.md`: every timing after this uses the trimmed song.
+
 ⛔ **Gate:** the user listens and picks one take for each half. Record the audio ids in `asset-ids.md`.
 
 ---
@@ -246,6 +301,8 @@ Every shot is placed on the exact seconds its line is sung.
 4. Write `lyric-timing-map.md`: one row per line with start, end, lyric and outline stage. Mark instrumental gaps.
 5. Check: the vocal starts at 0:00, every line is sung once in order, nothing is added. If not, go back to Stage 4.
 
+For short, dense songs (the pitch format) time each caption-sized phrase, not just each line: write `song/lyrics-display.txt` (the approved script as it should read on screen, one line per sung line; spaces split captions, `|` splits a caption into the sung phrases) and run `scripts/captions.py song/checks/takeN.json song/lyrics-sung.txt song/lyrics-display.txt . --offset <seconds cut> --name <product>-song-ad`. It writes `lyric-timing-map.md`, the SRT captions and `script-timecode.md`, and keeps a phrase that was not sung as a caption in its gap.
+
 ---
 
 ## Stage 6 — Shot plan
@@ -264,6 +321,9 @@ Table in `shot-plan.md`: sheet, slot (start–end), lyrics, what each of the fou
 - **Variety:** no location twice in a row (callbacks excepted), no camera angle twice in a row, a physical action in every panel.
 - **Brands appear inside the world** (packaging, the bottle on a counter, an app screen).
 - **Callback sections** (an outro that repeats earlier moments) can be cut from approved clips instead of new sheets.
+- **Product use lock:** write exactly how the product is held or worn, where it touches the body and what moves, and that it is never used another way. Repeat it in every sheet and clip prompt that shows it, and add it again to each panel where it is in use. (A neck massager that is placed behind the neck like a pillow was drawn hung around the neck until the lock said: "it lies behind the back of her neck like a small pillow; the two large upper nodes stand on both sides of her neck just below the ears and clearly turn; never worn around the neck or over the shoulders".) If the user sends photos of real use, follow them.
+- **No readable text anywhere** unless the user asks: calendars without numbers, boxes and uniforms without printing, name badges blank, buttons without labels, phone screens with icons only. Say it in every prompt; AI text comes out garbled.
+- **Before and after looks:** say in the plan exactly which panel the hero changes in, and keep flashbacks in the "before" look.
 
 **Captions and end cards:** at this gate, ask one card: **"Add captions, end cards or offer graphics?"** Options: "None (Recommended)", "Captions", "Offer graphics (badge, button)", "Both". Only if the user picks them are they planned (and the panels leave space for them). Otherwise the ad has none.
 
@@ -341,6 +401,8 @@ The final video never shows @image1 or any reference image, storyboard, grid, wh
 - Panel times inside the clip follow the lyric times (seconds from the start of the slot).
 - Describe screens and effects literally ("the phone screen shows the same photo"), never with technical jargon.
 - Brand refs are named in the text: "(the bottle exactly as @image3)".
+- With reference elements (Higgsfield), write `<<<storyboard_element_id>>> is a storyboard to follow, not footage…` in place of `@image1`, and each character and the product as `exactly <<<element_id>>> (key traits)`. Add "No text or readable writing anywhere."
+- **Review each clip as it arrives** with `scripts/clip_sheet.sh`: a storyboard grid in the first second, the right before/after look, the product used the locked way, no text, panels in order. Write what you see in `clips/notes.md` (length, frames not to use, notes for the edit). Panel timing inside a clip often drifts by a second; that is fine, the clip still fills its slot.
 
 ⛔ **Gate:** the user reviews the clips; only the clips they name are redone.
 
@@ -355,6 +417,9 @@ Frame-accurate cut to the song with local ffmpeg.
 - The song is the only audio. Output length = song length. libx264 crf 18, aac 192k, `+faststart`.
 - Add captions or graphics only if the user picked them in Stage 6.
 - Save `edit/<product>-drama-song-ad-v<n>.mp4`, a new version number for every change, and send it to the user.
+- `scripts/edit.py <run_dir> <n> --name <product>-song-ad` does all of this from `shot-plan.md` (slot headings `### S01｜0:00.00–0:10.06｜…`), `clips/C01.mp4…` and `song/song.mp3`, and writes `edit/edl.md`. Frames a clip must not use go in `--bad '{"1": [[0, 15, "storyboard grid"]]}'`; a clip that comes up short borrows from its neighbour with `--shift '{"1": -5}'`. Run with `--dry-run` first to see the table.
+- **Sending:** chat uploads are capped (about 30 MB): send `scripts/preview.sh` output (720p, about 25 MB) and keep the 1080p master in the run folder (a master over 100 MB needs Git LFS or Drive if the run folder is a git repository).
+- **Always hand over the words with times**, even when no captions are burned in: the SRT and `script-timecode.md` from `captions.py` (the approved script with kanji or normal spelling, not the sung spelling). Users add captions in their own editor.
 
 **Check every clip before sending:**
 1. **Storyboard showing** — clips can open on the 2x2 sheet for up to about 1.5 s. Step through the first 40 frames and start after the last grid frame.
@@ -363,6 +428,47 @@ Frame-accurate cut to the song with local ffmpeg.
 4. If a gap can't be filled at normal speed, tell the user and ask.
 
 ⛔ **Gate:** the user reviews the final video.
+
+---
+
+## Pitch song ad — what changes
+
+Everything above applies, with these changes. Stage R comes first when there is a reference ad.
+
+**Stages 1–2 → one structure card.** No arcs. Map the pitch onto the reference's 4-bar blocks (about 10 s each at 97 BPM). A shape that worked (1:50, 44 bars):
+
+| Time | Bars | Block | Music |
+|---|---|---|---|
+| 0:00–0:10 | 1–4 | Question hook: "What is going on inside the … of people who …?" | Vocal from 0:00, light beat |
+| 0:10–0:20 | 5–8 | Pains: what they tried ("bought the roller, used the cream, went to the salon — and still") | Full beat comes in |
+| 0:20–0:40 | 9–16 | The real cause ("It's not X, it's Y") and how it works, in plain words | |
+| 0:40–1:00 | 17–24 | Solution, benefits, how to use it, proof (the hero's own result) | Fullest bass |
+| 1:00–1:10 | 25–28 | Before → after ("from days of … to days of …") | Bass drops out, lighter |
+| 1:10–1:19 | 29–32 | Authority (a credible person who uses it) | Stop-and-go, building |
+| 1:19–1:30 | 33–36 | Product name and offer | Fullest arrangement |
+| 1:30–1:40 | 37–40 | Guarantee, free shipping, scarcity | |
+| 1:40–1:50 | 41–44 | Call to action | Settles and ends |
+
+A recurring character from an earlier ad can be the singer and the proof ("I'm forty-nine and in six weeks…"); a mentor from that ad can be the authority. Do not invent reviews or numbers the brief does not give.
+
+**Stage 3 — the script:**
+- Lines can be long and packed (talk-singing); each line is two to four caption phrases separated by spaces.
+- **Match the density of the reference block by block** (`mora.py` for Japanese, words per second for English), within about 10%. Save the per-block counts with the script.
+- **But keep any one block singable:** the music model drops lines in crowded blocks. A block of five long lines in 8 bars (about 6.5 morae per second) lost lines in seven of eight takes. Over about 5.5 morae per second, split the block into two sections (for example `[Chorus]` and `[Post-Chorus]`) or cut words.
+- The pains, cause and offer rules from Stage 3 still apply: literal lines, no rhymes, the guarantee turned around, the last line a call to action.
+
+**Stage 4 — the song:** the style prompt is built from `reference-notes.md`: the vocal-start line, tempo, key, chord progression, instruments, where the beat comes in, the vocal (gender, age, range, "almost like talking, many syllables per beat"), where the bass drops out, the ending time. Describe the style in words; never upload the reference audio. Four takes; check them all (Stage 4 checks) before the user picks.
+
+**Stage 6 — the shot plan:** one sheet per 4 bars (about 10 s), so 11–12 sheets and 45–50 panels for two minutes; one panel per caption phrase or two (about 2.4 s). The cause section is shown as glowing lines inside a semi-transparent body (the only allowed "effect"); the product appears first on a pedestal in warm light at the solution block.
+
+---
+
+## Japanese song ads
+
+- **Two lyric files.** `script-v<n>.md` (and `song/lyrics-display.txt`) is the approved script in normal Japanese with kanji: this is what the user reads and what captions use. `song/lyrics-sung.txt` is what the music model sings: **all hiragana** (katakana loanwords such as ローラー or リラクシー may stay), numbers written as they are read (いちまん さんぜん はっぴゃくえん, よんじゅうにど, いちにち じゅっぷん), phrases separated by spaces, the same lines in the same order. Kanji in sung lyrics get misread (年相応, 七回忌, 横顔 were sung wrong).
+- Count density in morae (`mora.py`), not characters.
+- Whisper: `medium`, `language="ja"`. It writes numbers as digits; `check_take.py` and `captions.py` turn them back into readings before matching.
+- The timecoded script for the user is the kanji version; give the SRT too. Ask once whether captions should use kanji numbers (as in the script) or digits (49歳, 13,800円).
 
 ---
 
@@ -384,3 +490,11 @@ Frame-accurate cut to the song with local ffmpeg.
 | Giant hands, extra limbs | Proportion and anatomy lines; simple poses |
 | Storyboard or frozen frames in clips | Stage 10 checks, filled from neighbouring clips |
 | Captions or cards nobody asked for | Only if picked in Stage 6 |
+| A take silently drops a line | `check_vocal.sh` on every take; crowded blocks split or shortened |
+| Kanji or numbers sung wrong (Japanese) | Sung lyrics in hiragana, numbers as readings |
+| The song stops before the last line | Ask for 5–10 s more than the target length |
+| A key change that never comes | Not promised; the music model ignores it |
+| Product used the wrong way (worn instead of placed) | Product use lock in every prompt and usage panel; follow the user's photos |
+| Garbled text on calendars, boxes, badges | "No readable text anywhere" in every prompt |
+| Reference video too big for the Drive connector | Temporary link sharing and a direct download |
+| Final video too big to send in chat | `preview.sh` copy; master kept in the run folder |
