@@ -1,0 +1,17 @@
+{"audio": "/tmp/tmp.wbgMZkse3t/stems/htdemucs/take2/vocals.wav", "duration": 87.2, "first_vocal": 7.4, "last_vocal": 77.12, "lines": 20, "ok_lines": 16, "weak_lines": [], "missing_lines": [17, 18, 19, 20], "missing_phrases": ["17.1 なまえは", "17.2 レヴィデ", "17.3 ひざ", "17.4 マッサージャー", "18.1 リンクは", "18.2 したに", "18.3 はっておくね", "19.1 もうすぐ", "19.2 クリスマス", "19.3 いまの", "19.4 うちに", "19.5 てに", "19.6 いれて", "20.1 すぐに", "20.2 うりきれちゃうから"], "overall_match": 0.748}
+  MISSING 17.1 なまえは
+  MISSING 17.2 レヴィデ
+  MISSING 17.3 ひざ
+  MISSING 17.4 マッサージャー
+  MISSING 18.1 リンクは
+  MISSING 18.2 したに
+  MISSING 18.3 はっておくね
+  MISSING 19.1 もうすぐ
+  MISSING 19.2 クリスマス
+  MISSING 19.3 いまの
+  MISSING 19.4 うちに
+  MISSING 19.5 てに
+  MISSING 19.6 いれて
+  MISSING 20.1 すぐに
+  MISSING 20.2 うりきれちゃうから
+vocal stem kept at /tmp/tmp.wbgMZkse3t/stems/htdemucs/take2/vocals.wav
